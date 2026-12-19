@@ -1,0 +1,82 @@
+# ─── Secretos y configuración local ──────────────────────────────
+.env
+.env.*
+!.env.example
+config/*.local.php
+config/local/
+
+# ─── Dependencias ────────────────────────────────────────────────
+/vendor/
+composer.phar
+
+# ─── Datos de ejecución (nunca versionar) ────────────────────────
+/storage/cache/*
+/storage/covers/*
+/storage/transcodes/*
+/storage/logs/*
+/storage/sessions/*
+/storage/avatars/*
+/storage/run/*
+/storage/backups/*
+# Conservar la estructura de directorios vacíos
+!/storage/**/.gitkeep
+
+# ─── Biblioteca musical (jamás debe estar en el repositorio) ─────
+/music/
+/library/
+*.mp3
+*.flac
+*.wav
+*.aac
+*.m4a
+*.ogg
+*.opus
+*.wma
+*.aiff
+*.ape
+
+# ─── Base de datos local ─────────────────────────────────────────
+*.sql.gz
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+*.sqlite3
+/database/dumps/
+# Las migraciones y seeds SÍ se versionan (son .sql, no dumps)
+
+# ─── Compilaciones y artefactos de distribución (releases) ───────
+/dist/
+/desktop/cmd/melenudos/rsrc_windows_*.syso
+
+# ─── Pruebas ─────────────────────────────────────────────────────
+.phpunit.result.cache
+.phpunit.cache/
+/coverage/
+/tests/_output/
+
+# ─── launchd / servicios generados en la máquina ─────────────────
+/config/generated/
+
+# ─── Sistema operativo ───────────────────────────────────────────
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+.Spotlight-V100
+.Trashes
+Thumbs.db
+desktop.ini
+
+# ─── Editores / IDE ──────────────────────────────────────────────
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+.antigravity/
+
+# ─── Logs y temporales ───────────────────────────────────────────
+*.log
+*.pid
+*.tmp
+*.bak

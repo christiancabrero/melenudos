@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2000 2000" width="1024" height="1024">
+  <defs>
+    <g id="rock-note-mark">
+      <!-- Main body: pinky horn, right stem, diagonal beam, left stem, palm, thumb & palm crease -->
+      <path d="M 1344 336
+               C 1384 336, 1416 369, 1414 415
+               L 1372 768
+               C 1370 784, 1370 796, 1370 814
+               L 1370.8 1435
+               L 1271 1435
+               L 1271 1069
+               L 784.7 1185
+               L 784.7 1579
+               L 687 1579
+               L 687 1190
+               C 687 1172, 682 1158, 672 1142
+               L 606 1024
+               C 582 982, 581 936, 598 894
+               L 652 770
+               C 668 734, 694 723, 734 723
+               L 976 724
+               C 1004 724, 1014 741, 1006 768
+               C 991 818, 944 855, 876 858
+               L 794 859
+               L 768 913
+               C 854 919, 938 960, 996 1054
+               C 1003 1016, 988 958, 946 897
+               C 962 889, 976 882, 988 876
+               C 1016 904, 1056 922, 1102 922
+               C 1154 922, 1196 892, 1208 836
+               L 1280 416
+               C 1288 366, 1310 336, 1344 336 Z"/>
+      <!-- Mathematically pure G-infinity smooth ellipses for both noteheads -->
+      <ellipse cx="601" cy="1607" rx="188.5" ry="136.5" transform="rotate(-18.8 601 1607)"/>
+      <ellipse cx="1179" cy="1466" rx="197" ry="143" transform="rotate(-19.2 1179 1466)"/>
+      <!-- Index horn (left raised finger) -->
+      <path d="M 696 243
+               C 736 241, 766 268, 773 318
+               L 825 654
+               C 827 664, 822 669, 812 669
+               L 688 669
+               C 678 669, 673 663, 672 652
+               L 638 332
+               C 633 278, 658 245, 696 243 Z"/>
+      <!-- Middle tucked finger -->
+      <path d="M 940 534
+               C 984 534, 1012 560, 1010 606
+               L 1007 658
+               C 1006 665, 1001 669, 993 669
+               L 886 669
+               C 877 669, 872 664, 872 655
+               L 872 604
+               C 872 559, 898 534, 940 534 Z"/>
+      <!-- Ring tucked finger -->
+      <path d="M 1126 569
+               C 1169 571, 1196 602, 1191 648
+               L 1162 812
+               C 1154 854, 1125 872, 1086 870
+               C 1054 868, 1039 846, 1046 812
+               C 1056 772, 1061 738, 1056 696
+               C 1052 662, 1055 628, 1064 602
+               C 1074 579, 1096 568, 1126 569 Z"/>
+    </g>
+  </defs>
+
+  <!-- Bold black circular badge + smooth uniform concentric contour -->
+  <circle cx="1000" cy="1081" r="751" fill="#000000"/>
+  <use href="#rock-note-mark" fill="#000000" stroke="#000000" stroke-width="164" stroke-linejoin="round" stroke-linecap="round"/>
+
+  <!-- Vibrant Melenudos Orange Rock-Note Mark -->
+  <use href="#rock-note-mark" fill="#FF5000"/>
+</svg>

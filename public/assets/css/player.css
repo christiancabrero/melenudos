@@ -1,0 +1,503 @@
+/* ==========================================================================
+   Reproductor persistente (barra inferior fija)
+   ========================================================================== */
+
+.player-bar {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 50;
+    height: calc(var(--player-h) + env(safe-area-inset-bottom, 0px));
+    padding: 0 1.25rem env(safe-area-inset-bottom, 0px);
+    display: grid; grid-template-columns: minmax(180px, 1fr) minmax(300px, 2fr) minmax(180px, 1fr);
+    align-items: center; gap: 1rem;
+    background: var(--surface); border-top: 1px solid var(--border);
+}
+
+.player-track { display: flex; align-items: center; gap: .85rem; min-width: 0; }
+.player-cover {
+    flex: none; width: 54px; height: 54px; border-radius: 8px;
+    display: grid; place-items: center; font-size: 1.35rem; color: var(--muted);
+    background: var(--surface-3);
+    overflow: hidden;
+    position: relative;
+}
+.player-cover i {
+    grid-area: 1 / 1;
+}
+.player-cover img {
+    grid-area: 1 / 1;
+    width: 100%; height: 100%; object-fit: cover; display: block;
+}
+.player-cover img[hidden] {
+    display: none !important;
+}
+.player-meta { min-width: 0; display: grid; gap: 1px; }
+.player-title, .player-artist { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.player-title { font-weight: 600; font-size: 13px; }
+.player-artist { color: var(--muted); font-size: 12px; }
+.player-artist a { color: var(--muted); }
+.player-artist a:hover { color: var(--accent); }
+.player-signal {
+    display: flex;
+    align-items: center;
+    gap: .3rem;
+    flex-wrap: wrap;
+    margin-top: 2px;
+}
+.player-signal-badge {
+    font-size: 10px;
+    padding: .1rem .4rem;
+    font-family: var(--mono);
+    border-radius: 3px;
+    line-height: 1.2;
+}
+.player-signal-badge.badge-format {
+    background: var(--surface-3);
+    color: var(--accent);
+    font-weight: 700;
+    border: 1px solid var(--border);
+}
+.player-signal-badge.badge-samplerate,
+.player-signal-badge.badge-bitrate {
+    background: var(--surface-2);
+    color: var(--muted);
+    border: 1px solid var(--border);
+}
+
+.player-center { display: grid; gap: .25rem; justify-items: center; min-width: 0; }
+.player-controls { display: flex; align-items: center; gap: .35rem; }
+.player-controls .icon-btn { position: relative; }
+.player-controls .icon-btn.is-active,
+.player-extra .icon-btn.is-active {
+    color: var(--accent);
+    background: var(--accent-soft);
+}
+.repeat-one-badge,
+.queue-badge {
+    position: absolute;
+    right: 2px;
+    bottom: 2px;
+    min-width: 14px;
+    height: 14px;
+    padding: 0 3px;
+    border-radius: 999px;
+    background: var(--accent);
+    color: var(--accent-ink);
+    font: 700 9px/14px var(--mono);
+    text-align: center;
+}
+#player-queue { position: relative; }
+.play-btn { width: 42px; height: 42px; background: var(--accent); color: var(--accent-ink); font-size: 1rem; }
+.play-btn:hover:not(:disabled) { filter: brightness(1.1); background: var(--accent); }
+.play-btn:disabled { background: var(--surface-3); color: var(--muted); }
+
+.player-progress { display: flex; align-items: center; gap: .6rem; width: 100%; max-width: 640px; }
+.player-progress .time { font: 12px var(--mono); color: var(--muted); min-width: 3em; text-align: center; }
+
+.player-extra { display: flex; align-items: center; justify-content: flex-end; gap: .35rem; }
+.player-rating-stars {
+    display: inline-flex;
+    align-items: center;
+    gap: 1px;
+    margin-right: .25rem;
+}
+.player-rating-stars[hidden] {
+    display: none !important;
+}
+.player-rating-stars .star-btn {
+    font-size: 13px;
+    padding: 2px;
+}
+.player-quality-select {
+    background: var(--surface-2);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: .22rem .45rem;
+    font: 600 11px var(--mono);
+    cursor: pointer;
+}
+.player-quality-select:focus { border-color: var(--accent); outline: none; }
+
+/* Deslizadores */
+.player-bar input[type="range"] {
+    -webkit-appearance: none; appearance: none; flex: 1; min-width: 0; height: 4px;
+    background: var(--surface-3); border-radius: 999px; outline-offset: 6px;
+    cursor: pointer;
+}
+.player-bar input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none; width: 12px; height: 12px; border-radius: 50%; background: var(--accent); border: 0;
+}
+.player-bar input[type="range"]::-moz-range-thumb { width: 12px; height: 12px; border-radius: 50%; background: var(--accent); border: 0; }
+.player-bar input[type="range"]:disabled { opacity: .5; }
+#player-volume { flex: none; width: 92px; }
+
+/* Cajón desplegable de la cola de reproducción */
+.player-queue-drawer {
+    container-type: inline-size;
+    container-name: queue-drawer;
+    position: fixed;
+    right: 1rem;
+    bottom: calc(var(--player-h) + .5rem);
+    width: min(680px, calc(100vw - 2rem));
+    height: 520px;
+    max-height: calc(100vh - var(--player-h) - 2rem);
+    z-index: 65;
+    background: #14181d;
+    border: 1px solid #364150;
+    border-radius: var(--radius);
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.85);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    resize: both;
+    min-width: 320px;
+    min-height: 260px;
+}
+.player-queue-drawer.is-maximized {
+    right: 1rem !important;
+    left: auto !important;
+    top: 4.5rem !important;
+    bottom: calc(var(--player-h) + .5rem) !important;
+    width: min(840px, calc(100vw - 2rem)) !important;
+    height: auto !important;
+    max-height: none !important;
+    resize: none !important;
+}
+.player-queue-drawer[hidden] {
+    display: none;
+}
+.queue-drawer-head {
+    padding: .75rem 1rem;
+    background: #1c222a;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: .5rem;
+    cursor: move;
+    user-select: none;
+}
+.queue-drawer-title-group {
+    display: flex;
+    align-items: center;
+    gap: .45rem;
+}
+.queue-drag-indicator {
+    color: var(--muted);
+    font-size: 11px;
+    opacity: .6;
+}
+.queue-drawer-actions {
+    display: flex;
+    align-items: center;
+    gap: .35rem;
+}
+@container queue-drawer (max-width: 500px) {
+    .queue-drawer-head {
+        align-items: flex-start;
+    }
+    .queue-drawer-title-group {
+        width: 50%;
+        max-width: 50%;
+        flex: 0 0 50%;
+        flex-wrap: wrap;
+    }
+    .queue-drawer-actions {
+        width: 50%;
+        max-width: 50%;
+        flex: 0 0 50%;
+        flex-wrap: wrap-reverse;
+        justify-content: flex-end;
+    }
+    .player-queue-drawer .star-rating-widget {
+        display: none !important;
+    }
+}
+.player-queue-drawer.is-narrow .queue-drawer-head,
+@media (max-width: 500px) {
+    .player-queue-drawer .queue-drawer-head {
+        align-items: flex-start;
+    }
+    .player-queue-drawer .queue-drawer-title-group {
+        width: 50%;
+        max-width: 50%;
+        flex: 0 0 50%;
+        flex-wrap: wrap;
+    }
+    .player-queue-drawer .queue-drawer-actions {
+        width: 50%;
+        max-width: 50%;
+        flex: 0 0 50%;
+        flex-wrap: wrap-reverse;
+        justify-content: flex-end;
+    }
+    .player-queue-drawer .star-rating-widget {
+        display: none !important;
+    }
+}
+.player-queue-drawer.is-narrow .star-rating-widget {
+    display: none !important;
+}
+
+/* Miniatura de carátula en tablas (cola de reproducción, listados) */
+.table-cover-thumb {
+    width: 36px;
+    height: 36px;
+    border-radius: var(--radius-sm);
+    overflow: hidden;
+    background: #1e242d;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    vertical-align: middle;
+}
+.table-cover-thumb img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+.table-cover-thumb-fallback {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 13px;
+    color: var(--muted);
+    background: #1c222b;
+}
+.queue-window-page .card-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    min-width: 0;
+}
+.queue-window-header-text {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+}
+.queue-window-header-text h1,
+.queue-window-header-text p {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    margin: 0;
+}
+.queue-window-page .hero-actions {
+    flex-shrink: 0;
+}
+.queue-window-body {
+    width: 100%;
+    overflow-x: hidden;
+}
+.queue-window-body .queue-item {
+    min-width: 0;
+    width: 100%;
+}
+.queue-window-body .queue-item-play {
+    min-width: 0;
+    flex: 1 1 auto;
+    overflow: hidden;
+}
+.queue-window-body .queue-item-meta {
+    min-width: 0;
+    flex: 1 1 auto;
+    overflow: hidden;
+}
+.queue-window-body .queue-item-meta strong,
+.queue-window-body .queue-item-meta small {
+    display: block;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.queue-window-body .queue-item-right {
+    flex-shrink: 0;
+}
+
+.queue-drawer-body {
+    flex: 1;
+    overflow-y: auto;
+    padding: .5rem;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+}
+.queue-empty {
+    padding: 2rem 1rem;
+    text-align: center;
+    font-size: 13px;
+}
+.queue-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: .5rem;
+    padding: .35rem .5rem;
+    border-radius: var(--radius-sm);
+    border: 1px solid transparent;
+    transition: background .12s ease;
+}
+.queue-item:hover {
+    background: var(--surface-2);
+}
+.queue-item.is-current {
+    background: var(--accent-soft);
+    border-color: var(--accent);
+}
+.queue-item.is-current strong {
+    color: var(--accent);
+}
+.queue-item.drag-over-top {
+    border-top: 2px solid var(--accent);
+}
+.queue-item.drag-over-bottom {
+    border-bottom: 2px solid var(--accent);
+}
+.queue-item.is-dragging {
+    opacity: 0.45;
+}
+.queue-item-play {
+    flex: 1;
+    min-width: 0;
+    background: transparent;
+    border: 0;
+    color: var(--text);
+    text-align: left;
+    display: flex;
+    align-items: center;
+    gap: .6rem;
+    padding: 0;
+    cursor: pointer;
+}
+.queue-item-num {
+    position: relative;
+    width: 28px;
+    height: 28px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--muted);
+    flex-shrink: 0;
+    border-radius: 4px;
+    cursor: grab;
+    user-select: none;
+    font-size: 12px;
+}
+.queue-item-num:active {
+    cursor: grabbing;
+}
+.queue-item.is-current .queue-item-num {
+    color: var(--accent);
+}
+.queue-item-num .queue-drag-grip {
+    display: none;
+    color: var(--accent);
+}
+.queue-item:hover .queue-item-num .queue-num-val {
+    display: none;
+}
+.queue-item:hover .queue-item-num .queue-drag-grip {
+    display: inline-flex;
+}
+.queue-item-meta {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+}
+.queue-item-meta strong,
+.queue-item-meta small {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.queue-item-right {
+    display: flex;
+    align-items: center;
+    gap: .35rem;
+    flex-shrink: 0;
+}
+
+.player-track-actions {
+    display: flex;
+    align-items: center;
+    gap: .25rem;
+    flex-shrink: 0;
+    margin-left: .25rem;
+}
+.player-track-actions .is-liked {
+    color: #f43f5e;
+}
+
+/* Estado deshabilitado y atenuado cuando se restringe la reproducción a visitantes */
+.player-bar.is-disabled .player-controls,
+.player-bar.is-disabled .player-progress,
+.player-bar.is-disabled .player-extra,
+body.is-playback-restricted .player-bar .player-controls,
+body.is-playback-restricted .player-bar .player-progress,
+body.is-playback-restricted .player-bar .player-extra,
+body.is-playback-restricted .js-play-track,
+body.is-playback-restricted .js-play-next-track,
+body.is-playback-restricted .js-enqueue-track,
+body.is-playback-restricted .js-play-album,
+body.is-playback-restricted .js-play-next-album,
+body.is-playback-restricted .js-enqueue-album,
+body.is-playback-restricted .js-play-artist,
+body.is-playback-restricted .js-play-next-artist,
+body.is-playback-restricted .js-enqueue-artist,
+body.is-playback-restricted .js-play-dir,
+body.is-playback-restricted .js-play-next-dir,
+body.is-playback-restricted .js-enqueue-dir,
+body.is-playback-restricted .js-play-playlist,
+body.is-playback-restricted .js-play-next-playlist,
+body.is-playback-restricted .js-enqueue-playlist,
+body.is-playback-restricted .js-play-visible-list,
+body.is-playback-restricted .js-enqueue-visible-list,
+body.is-playback-restricted .js-play-filtered-artist,
+body.is-playback-restricted .js-enqueue-filtered-artist {
+    opacity: 0.35 !important;
+    pointer-events: none !important;
+    cursor: not-allowed !important;
+    filter: grayscale(0.75);
+}
+
+body.is-info-restricted .js-track-info {
+    opacity: 0.35 !important;
+    pointer-events: none !important;
+    cursor: not-allowed !important;
+}
+
+body.is-playlists-restricted .js-add-to-playlist,
+body.is-playlists-restricted .js-create-playlist-trigger,
+body.is-playlists-restricted .js-play-next-track,
+body.is-playlists-restricted .js-play-next-album,
+body.is-playlists-restricted .js-play-next-artist,
+body.is-playlists-restricted .js-play-next-dir,
+body.is-playlists-restricted .js-play-next-playlist,
+body.is-playlists-restricted .js-enqueue-track,
+body.is-playlists-restricted .js-enqueue-album,
+body.is-playlists-restricted .js-enqueue-artist,
+body.is-playlists-restricted .js-enqueue-dir,
+body.is-playlists-restricted .js-enqueue-playlist,
+body.is-playlists-restricted .js-enqueue-all,
+body.is-playlists-restricted .js-enqueue-visible-list,
+body.is-playlists-restricted .js-enqueue-filtered-artist {
+    opacity: 0.35 !important;
+    pointer-events: none !important;
+    cursor: not-allowed !important;
+    filter: grayscale(0.75) !important;
+}
+
+body.is-guest .js-toggle-like,
+body.is-guest .js-toggle-like-artist,
+body.is-guest .js-toggle-like-album,
+body.is-guest .star-rating-widget,
+body.is-guest .js-star-rating,
+body.is-guest #player-star-rating,
+body.is-guest .technical-cell-fav,
+body.is-guest .technical-cell-rating {
+    display: none !important;
+}
