@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="../assets/melenudos-icon.png" alt="Melenudos 公式ロゴ" width="128" height="128">
+  <img src="../assets/melenudos-icon-flat.png" alt="Melenudos 公式ロゴ" width="128" height="128">
 </p>
 
 <h1 align="center">Melenudos</h1>
@@ -72,7 +72,7 @@
   - macOS: `brew install php ffmpeg`
   - Debian / Ubuntu / Raspberry Pi: `sudo apt install -y php-cli php-sqlite3 php-gd php-mbstring php-intl php-curl php-zip ffmpeg`
   - Windows: `winget install PHP.PHP.8.4` / `winget install Gyan.FFmpeg`
-- **macOS:** `Melenudos-1.0.0-macos-universal.dmg` を開き、**Melenudos.app** を *アプリケーション* にドラッグして起動します。
-- **Windows:** `Melenudos-1.0.0-windows-amd64.zip` を展開し、**`install.bat`** をダブルクリック（管理者権限不要）するか、**`Melenudos.exe`** をポータブル実行します。
-- **Linux:** `sudo apt install ./melenudos_1.0.0_amd64.deb` 後に `melenudos` を実行（ヘッドレスモード: `melenudos --headless --host 0.0.0.0 --port 8080`）。
+- **macOS:** `Melenudos-1.0.1-macos-universal.dmg` を開き、**Melenudos.app** を *アプリケーション* にドラッグして起動します。
+- **Windows:** `Melenudos-1.0.1-windows-amd64.zip` を展開し、**`install.bat`** をダブルクリック（管理者権限不要）するか、**`Melenudos.exe`** をポータブル実行します。
+- **Linux:** `sudo apt install ./melenudos_1.0.1_amd64.deb` 後に `melenudos` を実行（ヘッドレスモード: `melenudos --headless --host 0.0.0.0 --port 8080`）。
 - 詳細ドキュメント: [`docs/DESKTOP-APP.md`](../DESKTOP-APP.md) · [`docs/setup/INSTALL-MANUAL.md`](../setup/INSTALL-MANUAL.md)

@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="../assets/melenudos-icon.png" alt="Logo oficial de Melenudos" width="128" height="128">
+  <img src="../assets/melenudos-icon-flat.png" alt="Logo oficial de Melenudos" width="128" height="128">
 </p>
 
 <h1 align="center">Melenudos</h1>
@@ -77,9 +77,9 @@ Descarga la última versión desde **[Releases de GitHub](https://github.com/chr
   - **Ubuntu / Debian / Raspberry Pi:** `sudo apt install -y php-cli php-sqlite3 php-gd php-mbstring php-intl php-curl php-zip ffmpeg`
   - **Windows:** `winget install PHP.PHP.8.4` y `winget install Gyan.FFmpeg`
 
-- **macOS:** Abre `Melenudos-1.0.0-macos-universal.dmg`, arrastra **Melenudos.app** a *Aplicaciones* y ábrela *(en el primer inicio: clic derecho → Abrir o `xattr -dr com.apple.quarantine /Applications/Melenudos.app`)*.
-- **Windows:** Extrae `Melenudos-1.0.0-windows-amd64.zip` (o `arm64`) y haz doble clic en **`install.bat`** (sin permisos de administrador) o ejecuta **`Melenudos.exe`** en modo portátil.
-- **Linux:** Instala `sudo apt install ./melenudos_1.0.0_amd64.deb` o descomprime `.tar.gz` y ejecuta `./install.sh`. Modo servidor sin entorno gráfico: `melenudos --headless --host 0.0.0.0 --port 8080 --library /media/musica`.
+- **macOS:** Abre `Melenudos-1.0.1-macos-universal.dmg`, arrastra **Melenudos.app** a *Aplicaciones* y ábrela *(en el primer inicio: clic derecho → Abrir o `xattr -dr com.apple.quarantine /Applications/Melenudos.app`)*.
+- **Windows:** Extrae `Melenudos-1.0.1-windows-amd64.zip` (o `arm64`) y haz doble clic en **`install.bat`** (sin permisos de administrador) o ejecuta **`Melenudos.exe`** en modo portátil.
+- **Linux:** Instala `sudo apt install ./melenudos_1.0.1_amd64.deb` o descomprime `.tar.gz` y ejecuta `./install.sh`. Modo servidor sin entorno gráfico: `melenudos --headless --host 0.0.0.0 --port 8080 --library /media/musica`.
 
 ### Opción 2 · Servidor Manual Unix / Linux / macOS
 ```bash

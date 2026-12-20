@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="../assets/melenudos-icon.png" alt="Logo officiel Melenudos" width="128" height="128">
+  <img src="../assets/melenudos-icon-flat.png" alt="Logo officiel Melenudos" width="128" height="128">
 </p>
 
 <h1 align="center">Melenudos</h1>
@@ -72,7 +72,7 @@ Téléchargez les paquets depuis **[GitHub Releases](https://github.com/christia
   - macOS : `brew install php ffmpeg`
   - Debian / Ubuntu : `sudo apt install -y php-cli php-sqlite3 php-gd php-mbstring php-intl php-curl php-zip ffmpeg`
   - Windows : `winget install PHP.PHP.8.4` et `winget install Gyan.FFmpeg`
-- **macOS :** Ouvrez `Melenudos-1.0.0-macos-universal.dmg` et glissez **Melenudos.app** dans *Applications*.
-- **Windows :** Extrayez `Melenudos-1.0.0-windows-amd64.zip` et lancez **`install.bat`** (ou **`Melenudos.exe`** en mode portable).
-- **Linux :** `sudo apt install ./melenudos_1.0.0_amd64.deb` puis `melenudos` (ou `melenudos --headless --host 0.0.0.0 --port 8080`).
+- **macOS :** Ouvrez `Melenudos-1.0.1-macos-universal.dmg` et glissez **Melenudos.app** dans *Applications*.
+- **Windows :** Extrayez `Melenudos-1.0.1-windows-amd64.zip` et lancez **`install.bat`** (ou **`Melenudos.exe`** en mode portable).
+- **Linux :** `sudo apt install ./melenudos_1.0.1_amd64.deb` puis `melenudos` (ou `melenudos --headless --host 0.0.0.0 --port 8080`).
 - **Serveur Manuel Unix/Linux :** Consultez [`docs/setup/INSTALL-MANUAL.md`](../setup/INSTALL-MANUAL.md) et [`docs/DESKTOP-APP.md`](../DESKTOP-APP.md).

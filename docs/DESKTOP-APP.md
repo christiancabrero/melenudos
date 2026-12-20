@@ -115,7 +115,7 @@ When exposing Melenudos publicly over HTTPS on your own domain, point your rever
 To reproduce all platform builds locally (requires Go 1.24+, Composer, and macOS `swiftc`/`hdiutil` for the macOS DMG):
 
 ```bash
-./desktop/build/build-all.sh 1.0.0
+./desktop/build/build-all.sh 1.0.1
 ```
 
 All release artifacts and `SHA256SUMS.txt` are generated cleanly in `dist/`.

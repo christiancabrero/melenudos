@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="../assets/melenudos-icon.png" alt="Melenudos 官方图标" width="128" height="128">
+  <img src="../assets/melenudos-icon-flat.png" alt="Melenudos 官方图标" width="128" height="128">
 </p>
 
 <h1 align="center">Melenudos</h1>
@@ -72,7 +72,7 @@
   - macOS：`brew install php ffmpeg`
   - Debian / Ubuntu / 树莓派：`sudo apt install -y php-cli php-sqlite3 php-gd php-mbstring php-intl php-curl php-zip ffmpeg`
   - Windows：`winget install PHP.PHP.8.4` 与 `winget install Gyan.FFmpeg`
-- **macOS：** 打开 `Melenudos-1.0.0-macos-universal.dmg`，将 **Melenudos.app** 拖入 *应用程序* 启动。
-- **Windows：** 解压 `Melenudos-1.0.0-windows-amd64.zip`，双击 **`install.bat`**（无需管理员权限）或直接运行便携版 **`Melenudos.exe`**。
-- **Linux：** 执行 `sudo apt install ./melenudos_1.0.0_amd64.deb` 后运行 `melenudos`（无界面服务器模式：`melenudos --headless --host 0.0.0.0 --port 8080`）。
+- **macOS：** 打开 `Melenudos-1.0.1-macos-universal.dmg`，将 **Melenudos.app** 拖入 *应用程序* 启动。
+- **Windows：** 解压 `Melenudos-1.0.1-windows-amd64.zip`，双击 **`install.bat`**（无需管理员权限）或直接运行便携版 **`Melenudos.exe`**。
+- **Linux：** 执行 `sudo apt install ./melenudos_1.0.1_amd64.deb` 后运行 `melenudos`（无界面服务器模式：`melenudos --headless --host 0.0.0.0 --port 8080`）。
 - 完整文档：[`docs/DESKTOP-APP.md`](../DESKTOP-APP.md) · [`docs/setup/INSTALL-MANUAL.md`](../setup/INSTALL-MANUAL.md)

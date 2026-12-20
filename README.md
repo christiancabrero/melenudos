@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/assets/melenudos-icon.png" alt="Melenudos Official Logo" width="128" height="128">
+  <img src="docs/assets/melenudos-icon-flat.png" alt="Melenudos Official Logo" width="128" height="128">
 </p>
 
 <h1 align="center">Melenudos</h1>
@@ -18,7 +18,7 @@
 </p>
 
 <p align="center">
-  <img alt="Version" src="https://img.shields.io/badge/version-1.0.0-ff5200?style=flat-square">
+  <img alt="Version" src="https://img.shields.io/badge/version-1.0.1-ff5000?style=flat-square">
   <img alt="Platforms" src="https://img.shields.io/badge/platforms-macOS%20%7C%20Windows%20%7C%20Linux-1c222c?style=flat-square">
   <img alt="Stack" src="https://img.shields.io/badge/stack-Go%20%2B%20PHP%208.2%2B%20%2B%20SQLite%2FMariaDB-0b0d10?style=flat-square">
   <img alt="Audio" src="https://img.shields.io/badge/audio-FLAC%20%7C%20MP3%20%7C%20WAV%20%7C%20OPUS%20%7C%20M4A-22c55e?style=flat-square">
@@ -90,23 +90,23 @@ Download the pre-compiled package for your OS from **[GitHub Releases](https://g
   - Windows: `winget install PHP.PHP.8.4` and `winget install Gyan.FFmpeg`
 
 #### macOS (Apple Silicon & Intel Universal)
-1. Open **`Melenudos-1.0.0-macos-universal.dmg`** and drag **Melenudos.app** to **Applications**.
+1. Open **`Melenudos-1.0.1-macos-universal.dmg`** and drag **Melenudos.app** to **Applications**.
 2. Launch **Melenudos** *(on first launch, right-click → Open or run `xattr -dr com.apple.quarantine /Applications/Melenudos.app`)*.
 3. Use the native window, Menu Bar icon, and **⚙ Server Control** (`http://127.0.0.1:8080/_control`) to set your Music folder or enable LAN sharing.
 
 #### Windows (`amd64` & `arm64`)
-1. Extract **`Melenudos-1.0.0-windows-amd64.zip`** (or `arm64`).
+1. Extract **`Melenudos-1.0.1-windows-amd64.zip`** (or `arm64`).
 2. Double-click **`install.bat`** to install to `%LOCALAPPDATA%\Programs\Melenudos` with Start Menu & Desktop shortcuts (no Admin required), **or** run **`Melenudos.exe`** directly in portable mode.
 3. Melenudos runs quietly in the **Windows System Tray** without a console window and handles Windows paths (`C:\Users\...\Music`, `D:\Audio`, UNC `\\NAS\Music`) natively.
 
 #### Linux (`amd64` & `arm64`)
 ```bash
 # Debian / Ubuntu / Raspberry Pi OS:
-sudo apt install ./melenudos_1.0.0_amd64.deb   # or arm64.deb
+sudo apt install ./melenudos_1.0.1_amd64.deb   # or arm64.deb
 melenudos
 
 # Generic Linux (.tar.gz):
-tar -xzf melenudos-1.0.0-linux-amd64.tar.gz && cd melenudos-1.0.0-linux-amd64
+tar -xzf melenudos-1.0.1-linux-amd64.tar.gz && cd melenudos-1.0.1-linux-amd64
 ./install.sh
 
 # Headless server / Raspberry Pi daemon mode:
@@ -156,7 +156,7 @@ scripts/install/check-env.sh
 ## Building All Releases from Source
 
 ```bash
-./desktop/build/build-all.sh 1.0.0
+./desktop/build/build-all.sh 1.0.1
 ```
 Produces macOS Universal `.dmg`/`.zip`, Windows `amd64`/`arm64` `.zip`, Linux `amd64`/`arm64` `.tar.gz`/`.deb`, Unix Manual Server `.tar.gz`, and `SHA256SUMS.txt` in `dist/`.
 
