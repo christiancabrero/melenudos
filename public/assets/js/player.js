@@ -339,6 +339,8 @@
                     $coverIcon.prop('hidden', false);
                 }
                 $timeTot.text(cur.duration_formatted || formatTime(cur.duration || 0));
+                updateMediaSession(cur);
+                syncMediaSessionState();
 
                 if (userId > 0 && !isPlaybackRestricted()) {
                     var $pLike = $('#player-like-btn');
@@ -699,7 +701,66 @@
                     pendingSeekSec = null;
                 } catch (_e) {}
             }
+            // ── Integración con Media Session (controles del SO / pantalla de bloqueo) ──
+        var mediaSessionSupported = ('mediaSession' in navigator);
+        var lastPositionReportAt = 0;
 
+        function updateMediaSession(track) {
+            if (!mediaSessionSupported || !track) return;
+            try {
+                navigator.mediaSession.metadata = new window.MediaMetadata({
+                    title: track.title || 'Sin título',
+                    artist: track.artist_name || '',
+                    album: track.album_title || '',
+                    artwork: track.cover_url
+                        ? [{ src: track.cover_url, sizes: '512x512', type: 'image/jpeg' }]
+                        : []
+                });
+                navigator.mediaSession.setActionHandler('play', function () { audio.play().catch(function () {}); });
+                navigator.mediaSession.setActionHandler('pause', function () { audio.pause(); });
+                navigator.mediaSession.setActionHandler('nexttrack', function () { playNextTrack(false); });
+                navigator.mediaSession.setActionHandler('previoustrack', function () {
+                    try { audio.currentTime = 0; } catch (_e) {}
+                });
+                navigator.mediaSession.setActionHandler('seekbackward', function () {
+                    try { audio.currentTime = Math.max(0, audio.currentTime - 10); } catch (_e) {}
+                });
+                navigator.mediaSession.setActionHandler('seekforward', function () {
+                    try { audio.currentTime = Math.min(audio.duration || 0, audio.currentTime + 10); } catch (_e) {}
+                });
+                navigator.mediaSession.setActionHandler('seekto', function (details) {
+                    if (details && typeof details.seekTime === 'number') {
+                        try {
+                            if (details.fastSeek && typeof audio.fastSeek === 'function') {
+                                audio.fastSeek(details.seekTime);
+                            } else {
+                                audio.currentTime = details.seekTime;
+                            }
+                        } catch (_e) {}
+                    }
+                });
+            } catch (_e) {}
+        }
+            
+function syncMediaSessionState() {
+            if (!mediaSessionSupported) return;
+            try {
+                navigator.mediaSession.playbackState = audio.paused ? 'paused' : 'playing';
+                var dur = audio.duration;
+                if (isFinite(dur) && dur > 0 && typeof navigator.mediaSession.setPositionState === 'function') {
+                    var now = Date.now();
+                    if (now - lastPositionReportAt >= 1000) {
+                        lastPositionReportAt = now;
+                        navigator.mediaSession.setPositionState({
+                            duration: dur,
+                            playbackRate: audio.playbackRate,
+                            position: Math.min(audio.currentTime, dur)
+                        });
+                    }
+                }
+            } catch (_e) {}
+        }
+        
             applyAudioVolume();
             if (autoPlay) {
                 state.isPlaying = true;
