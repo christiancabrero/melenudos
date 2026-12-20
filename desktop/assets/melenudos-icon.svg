@@ -1,17 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
   <defs>
-    <linearGradient id="orangeBg" x1="12%" y1="4%" x2="88%" y2="96%">
-      <stop offset="0%" stop-color="#FF741F"/>
-      <stop offset="50%" stop-color="#FF5200"/>
-      <stop offset="100%" stop-color="#DC3B00"/>
-    </linearGradient>
-    <radialGradient id="topGlow" cx="50%" cy="18%" r="65%">
-      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.24"/>
-      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0"/>
-    </radialGradient>
-    <filter id="emblemShadow" x="-10%" y="-10%" width="120%" height="125%">
-      <feDropShadow dx="0" dy="14" stdDeviation="16" flood-color="#5a1500" flood-opacity="0.38"/>
-    </filter>
     <g id="rock-note-mark">
       <path d="M 1344 336
                C 1384 336, 1416 369, 1414 415
@@ -70,14 +58,13 @@
     </g>
   </defs>
 
-  <!-- Vibrant Orange App Icon Squircle Background -->
-  <rect x="36" y="36" width="952" height="952" rx="216" ry="216" fill="url(#orangeBg)"/>
-  <rect x="36" y="36" width="952" height="952" rx="216" ry="216" fill="url(#topGlow)"/>
+  <!-- Flat solid Melenudos Orange Squircle Background (no gradient) -->
+  <rect x="36" y="36" width="952" height="952" rx="216" ry="216" fill="#FF5000"/>
 
-  <!-- Centered Rock-Note Emblem with Black Contour & Orange Foreground -->
-  <g transform="translate(56, 62) scale(0.456)" filter="url(#emblemShadow)">
-    <circle cx="1000" cy="1081" r="751" fill="#0B0D10"/>
-    <use href="#rock-note-mark" fill="#0B0D10" stroke="#0B0D10" stroke-width="164" stroke-linejoin="round" stroke-linecap="round"/>
-    <use href="#rock-note-mark" fill="#FF5500"/>
+  <!-- Centered Rock-Note Emblem with Black Contour & Flat Orange Foreground -->
+  <g transform="translate(56, 62) scale(0.456)">
+    <circle cx="1000" cy="1081" r="751" fill="#000000"/>
+    <use href="#rock-note-mark" fill="#000000" stroke="#000000" stroke-width="164" stroke-linejoin="round" stroke-linecap="round"/>
+    <use href="#rock-note-mark" fill="#FF5000"/>
   </g>
 </svg>

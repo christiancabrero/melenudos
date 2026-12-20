@@ -1,10 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
   <defs>
-    <linearGradient id="orangeBgFull" x1="10%" y1="0%" x2="90%" y2="100%">
-      <stop offset="0%" stop-color="#FF741F"/>
-      <stop offset="50%" stop-color="#FF5200"/>
-      <stop offset="100%" stop-color="#DC3B00"/>
-    </linearGradient>
     <g id="rock-note-mark">
       <path d="M 1344 336
                C 1384 336, 1416 369, 1414 415
@@ -62,11 +57,11 @@
                C 1074 579, 1096 568, 1126 569 Z"/>
     </g>
   </defs>
-  <!-- Full-bleed orange square for iOS Apple Touch Icon & Android Adaptive/Maskable Icon -->
-  <rect x="0" y="0" width="1024" height="1024" fill="url(#orangeBgFull)"/>
+  <!-- Full-bleed flat solid Melenudos Orange square for iOS Apple Touch Icon & Android Adaptive/Maskable Icon -->
+  <rect x="0" y="0" width="1024" height="1024" fill="#FF5000"/>
   <g transform="translate(82, 86) scale(0.43)">
-    <circle cx="1000" cy="1081" r="751" fill="#0B0D10"/>
-    <use href="#rock-note-mark" fill="#0B0D10" stroke="#0B0D10" stroke-width="164" stroke-linejoin="round" stroke-linecap="round"/>
-    <use href="#rock-note-mark" fill="#FF5500"/>
+    <circle cx="1000" cy="1081" r="751" fill="#000000"/>
+    <use href="#rock-note-mark" fill="#000000" stroke="#000000" stroke-width="164" stroke-linejoin="round" stroke-linecap="round"/>
+    <use href="#rock-note-mark" fill="#FF5000"/>
   </g>
 </svg>

@@ -73,11 +73,28 @@ final class SetupService
         $password = (string) ($input['password'] ?? '');
         $confirm = (string) ($input['password_confirm'] ?? '');
         $registrationEnabled = !empty($input['registration_enabled']) && $input['registration_enabled'] !== '0';
+
+        // Dominio, puerto y HTTPS opcionales (preconfigurables desde la app nativa o durante el asistente)
+        $appDomain = trim((string) ($input['app_domain'] ?? ''));
+        $appDomain = preg_replace('#^https?://#i', '', $appDomain) ?? $appDomain;
+        $appDomain = trim(explode('/', $appDomain)[0], " \t\n\r\0\x0B.");
+        $appPortRaw = isset($input['app_port']) && $input['app_port'] !== ''
+            ? (int) $input['app_port']
+            : (int) (getenv('APP_PORT') ?: 8080);
+        $appPort = ($appPortRaw >= 1 && $appPortRaw <= 65535) ? $appPortRaw : 8080;
+        $forceHttps = ($appDomain !== '') && !empty($input['force_https']) && $input['force_https'] !== '0';
+
         $minLen = (int) $this->config->get('auth.password_min_length', 10);
 
         $errors = [];
         if (mb_strlen($siteName) > 80) {
             $errors['site_name'] = 'El nombre del servidor no puede superar los 80 caracteres.';
+        }
+        if ($appDomain !== '' && (mb_strlen($appDomain) > 190 || !preg_match('/^[a-z0-9.\-:]+$/i', $appDomain))) {
+            $errors['app_domain'] = 'El dominio debe ser un nombre de host o IP válido (ej. musica.tudominio.com).';
+        }
+        if (isset($input['app_port']) && $input['app_port'] !== '' && ($appPortRaw < 1 || $appPortRaw > 65535)) {
+            $errors['app_port'] = 'El puerto debe estar entre 1 y 65535.';
         }
         if (($err = ValidationHelper::validateUsername($username)) !== null) {
             $errors['username'] = $err;
@@ -106,6 +123,9 @@ final class SetupService
             $displayName,
             $siteName,
             $registrationEnabled,
+            $appDomain,
+            $appPort,
+            $forceHttps,
         ): User {
             if ($this->users->countAll() > 0) {
                 throw new AuthException('La instalación inicial ya se ha completado.', [], 403);
@@ -123,6 +143,11 @@ final class SetupService
 
             $this->settings->set('site_name', $siteName);
             $this->settings->set('registration_enabled', $registrationEnabled);
+            if ($appDomain !== '') {
+                $this->settings->set('app_domain', strtolower($appDomain));
+            }
+            $this->settings->set('app_port', $appPort);
+            $this->settings->set('force_https', $forceHttps);
 
             return $created;
         });

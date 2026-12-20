@@ -64,6 +64,29 @@ $csrfToken = $csrf->token();
                 </div>
             </div>
 
+            <div class="form-row">
+                <div class="form-field">
+                    <label for="install-app-domain">Dominio personalizado <span class="muted">(opcional)</span></label>
+                    <input type="text" id="install-app-domain" name="app_domain" maxlength="190"
+                           placeholder="musica.tudominio.com"
+                           value="<?= $this->e($old['app_domain'] ?? '') ?>">
+                    <small class="field-hint">Déjalo vacío para uso local o en red doméstica. También puedes cambiarlo después en Administración o en el Panel de Control.</small>
+                </div>
+
+                <div class="form-field">
+                    <label for="install-app-port">Puerto HTTP</label>
+                    <input type="number" id="install-app-port" name="app_port" min="1" max="65535"
+                           value="<?= $this->e($old['app_port'] ?? '8080') ?>">
+                    <small class="field-hint">Por defecto 8080 (en la app nativa se detectan conflictos de puerto automáticamente).</small>
+                </div>
+            </div>
+
+            <label class="checkbox-row">
+                <input type="checkbox" name="force_https" value="1"
+                       <?= !empty($old['force_https']) ? 'checked' : '' ?>>
+                <span>Forzar HTTPS para el dominio (activar solo si ya tienes certificado SSL / proxy inverso activo).</span>
+            </label>
+
             <label class="checkbox-row">
                 <input type="checkbox" name="registration_enabled" value="1"
                        <?= !empty($old['registration_enabled']) ? 'checked' : '' ?>>

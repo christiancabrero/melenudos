@@ -201,14 +201,15 @@ final class PlayerAndStreamingTest extends IntegrationTestCase
         $pageWithLogo = $app->handle(new Request('GET', '/biblioteca'));
         $this->assertStringContainsString('/logo-sitio?v=', $pageWithLogo->body());
 
-        // Eliminar logo personalizado -> vuelve el fallback del icono de guitarra
+        // Eliminar logo personalizado -> vuelve el fallback del icono oficial de Melenudos
         $delResp = $app->handle(new Request('POST', '/admin/logo/eliminar', [], [
             Csrf::FIELD => $app->container()->get(Csrf::class)->token(),
         ]));
         $this->assertSame(302, $delResp->status());
 
         $pageFallback = $app->handle(new Request('GET', '/biblioteca'));
-        $this->assertStringContainsString('fa-guitar', $pageFallback->body());
+        $this->assertStringContainsString('/assets/images/melenudos-icon.svg', $pageFallback->body());
+        $this->assertStringNotContainsString('fa-guitar', $pageFallback->body());
     }
 
     public function testArtistCoverFallbackChainAndMultiAlbumFiltering(): void

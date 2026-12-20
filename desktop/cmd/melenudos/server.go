@@ -14,29 +14,51 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
 )
 
+// RuntimeState se escribe en runtime.json dentro de DataDir para que la app nativa macOS
+// y la detección de instancia única conozcan el puerto real activo incluso tras fallback automático.
+type RuntimeState struct {
+	App                string `json:"app"`
+	Version            string `json:"version"`
+	Host               string `json:"host"`
+	ConfiguredPort     int    `json:"configured_port"`
+	ActivePort         int    `json:"active_port"`
+	PortConflict       bool   `json:"port_conflict"`
+	PortConflictReason string `json:"port_conflict_reason,omitempty"`
+	LocalURL           string `json:"local_url"`
+	LANURL             string `json:"lan_url,omitempty"`
+	PublicURL          string `json:"public_url,omitempty"`
+	PID                int    `json:"pid"`
+	StartedAt          string `json:"started_at"`
+}
+
 // MelenudosServer gestiona el servidor HTTP nativo, los pools PHP (web + SSE),
 // el streaming X-Accel-Redirect (HTTP 206 Range) y el Panel de Control local.
 type MelenudosServer struct {
-	mu           sync.RWMutex
-	paths        *RuntimePaths
-	cfg          AppConfig
-	bins         BinaryStatus
-	logger       *RingLogger
-	scanner      *LibraryScanner
-	webPool      *WorkerPool
-	ssePool      *WorkerPool
-	httpServer   *http.Server
-	startedAt    time.Time
-	running      bool
-	lastErr      string
-	controlToken string
-	quitFn       func()
-	restartCh    chan struct{}
+	mu                 sync.RWMutex
+	paths              *RuntimePaths
+	cfg                AppConfig
+	bins               BinaryStatus
+	logger             *RingLogger
+	scanner            *LibraryScanner
+	webPool            *WorkerPool
+	ssePool            *WorkerPool
+	httpServer         *http.Server
+	startedAt          time.Time
+	running            bool
+	lastErr            string
+	activePort         int
+	configuredPort     int
+	portConflict       bool
+	portConflictReason string
+	controlToken       string
+	quitFn             func()
+	restartCh          chan struct{}
 }
 
 func NewMelenudosServer(paths *RuntimePaths, cfg AppConfig, logger *RingLogger, quitFn func()) *MelenudosServer {
@@ -67,9 +89,25 @@ func (s *MelenudosServer) Start(ctx context.Context) error {
 	s.logger.Logf("DataDir: %s", paths.DataDir)
 	s.logger.Logf("Library: %s", cfg.LibraryPath)
 
-	workerEnv := BuildWorkerEnv(cfg, paths, bins)
+	// 1. Enlazar el socket TCP primero con detección automática de conflicto de puerto y fallback
+	ln, actualPort, conflict, conflictReason, err := bindWithFallback(cfg.Host, cfg.Port)
+	if err != nil {
+		return fmt.Errorf("cannot bind %s:%d (nor fallback ports): %w", cfg.Host, cfg.Port, err)
+	}
+	if conflict {
+		s.logger.Logf("WARN: %s", conflictReason)
+	}
 
-	// Iniciar pools PHP únicamente si PHP está disponible y con extensiones requeridas
+	s.mu.Lock()
+	s.configuredPort = cfg.Port
+	s.activePort = actualPort
+	s.portConflict = conflict
+	s.portConflictReason = conflictReason
+	s.mu.Unlock()
+
+	workerEnv := BuildWorkerEnv(cfg, paths, bins, actualPort)
+
+	// 2. Iniciar pools PHP únicamente si PHP está disponible y con extensiones requeridas
 	if bins.PHPPath != "" && bins.PHPModulesOK {
 		s.logger.Logf("PHP %s detected at %s (SQLite=%v, MariaDB=%v)", bins.PHPVersion, bins.PHPPath, bins.SQLiteReady, bins.MariaDBReady)
 		if err := RunMigrations(ctx, bins.PHPPath, paths.WebRoot, workerEnv, s.logger); err != nil {
@@ -104,29 +142,30 @@ func (s *MelenudosServer) Start(ctx context.Context) error {
 		s.mu.Unlock()
 	}
 
-	addr := fmt.Sprintf("%s:%d", cfg.Host, cfg.Port)
-	ln, err := net.Listen("tcp", addr)
-	if err != nil {
-		return fmt.Errorf("cannot bind %s: %w", addr, err)
-	}
-
+	addr := fmt.Sprintf("%s:%d", cfg.Host, actualPort)
 	srv := &http.Server{
 		Handler:           s.buildHandler(),
 		ReadHeaderTimeout: 15 * time.Second,
 		IdleTimeout:       90 * time.Second,
 	}
 
+	now := time.Now()
 	s.mu.Lock()
 	s.httpServer = srv
-	s.startedAt = time.Now()
+	s.startedAt = now
 	s.running = true
 	s.mu.Unlock()
 
-	s.logger.Logf("HTTP server listening on http://127.0.0.1:%d (bind=%s)", cfg.Port, addr)
+	s.writeRuntimeState(cfg, actualPort, conflict, conflictReason, now)
+
+	s.logger.Logf("HTTP server listening on http://127.0.0.1:%d (bind=%s)", actualPort, addr)
 	if cfg.Host == "0.0.0.0" {
 		if lan := DetectLANIP(); lan != "" {
-			s.logger.Logf("LAN access enabled at http://%s:%d", lan, cfg.Port)
+			s.logger.Logf("LAN access enabled at http://%s:%d", lan, actualPort)
 		}
+	}
+	if pub := cfg.PublicURL(actualPort); pub != "" {
+		s.logger.Logf("Custom domain configured: %s (reverse proxy target: http://127.0.0.1:%d)", pub, actualPort)
 	}
 
 	go func() {
@@ -136,6 +175,156 @@ func (s *MelenudosServer) Start(ctx context.Context) error {
 	}()
 
 	return nil
+}
+
+func (s *MelenudosServer) writeRuntimeState(cfg AppConfig, activePort int, conflict bool, reason string, startedAt time.Time) {
+	if s.paths == nil || s.paths.RuntimeFile == "" {
+		return
+	}
+	lanURL := ""
+	if cfg.Host == "0.0.0.0" {
+		if lan := DetectLANIP(); lan != "" {
+			lanURL = fmt.Sprintf("http://%s:%d", lan, activePort)
+		}
+	}
+	state := RuntimeState{
+		App:                "melenudos",
+		Version:            AppVersion,
+		Host:               cfg.Host,
+		ConfiguredPort:     cfg.Port,
+		ActivePort:         activePort,
+		PortConflict:       conflict,
+		PortConflictReason: reason,
+		LocalURL:           fmt.Sprintf("http://127.0.0.1:%d", activePort),
+		LANURL:             lanURL,
+		PublicURL:          cfg.PublicURL(activePort),
+		PID:                os.Getpid(),
+		StartedAt:          startedAt.UTC().Format(time.RFC3339),
+	}
+	if b, err := json.MarshalIndent(state, "", "  "); err == nil {
+		tmp := s.paths.RuntimeFile + ".tmp"
+		if err := os.WriteFile(tmp, b, 0o600); err == nil {
+			_ = os.Rename(tmp, s.paths.RuntimeFile)
+		}
+	}
+}
+
+// bindWithFallback intenta abrir host:desiredPort; si está ocupado por otra app o requiere permisos (<1024),
+// busca automáticamente el siguiente puerto libre (hasta +40 o puerto efímero del SO) para no bloquear el arranque.
+func bindWithFallback(host string, desiredPort int) (net.Listener, int, bool, string, error) {
+	addr := fmt.Sprintf("%s:%d", host, desiredPort)
+	ln, err := net.Listen("tcp", addr)
+	if err == nil {
+		return ln, desiredPort, false, "", nil
+	}
+	origErr := err.Error()
+
+	startCand := desiredPort + 1
+	if desiredPort < 1024 || startCand > 65500 {
+		startCand = 8080
+	}
+
+	for offset := 0; offset < 40; offset++ {
+		cand := startCand + offset
+		if cand == desiredPort || cand > 65535 {
+			continue
+		}
+		if ln2, err2 := net.Listen("tcp", fmt.Sprintf("%s:%d", host, cand)); err2 == nil {
+			var reason string
+			if desiredPort < 1024 {
+				reason = fmt.Sprintf("Port %d requires administrator privileges or is busy (%s). Switched automatically to port %d.", desiredPort, origErr, cand)
+			} else {
+				reason = fmt.Sprintf("Port %d is already in use by another application. Switched automatically to port %d.", desiredPort, cand)
+			}
+			return ln2, cand, true, reason, nil
+		}
+	}
+
+	// Último recurso: dejar que el SO asigne cualquier puerto libre
+	ln3, err3 := net.Listen("tcp", fmt.Sprintf("%s:0", host))
+	if err3 != nil {
+		return nil, 0, true, origErr, err3
+	}
+	actualPort := ln3.Addr().(*net.TCPAddr).Port
+	reason := fmt.Sprintf("Port %d is already in use by another application. Switched automatically to port %d.", desiredPort, actualPort)
+	return ln3, actualPort, true, reason, nil
+}
+
+// findNextFreePort busca el siguiente puerto TCP disponible a partir de desiredPort+1 sin mantenerlo abierto.
+func findNextFreePort(host string, desiredPort int) int {
+	if host == "" {
+		host = "127.0.0.1"
+	}
+	startCand := desiredPort + 1
+	if desiredPort < 1024 || startCand > 65500 {
+		startCand = 8080
+	}
+	for offset := 0; offset < 40; offset++ {
+		cand := startCand + offset
+		if cand == desiredPort || cand > 65535 {
+			continue
+		}
+		if ln, err := net.Listen("tcp", fmt.Sprintf("%s:%d", host, cand)); err == nil {
+			_ = ln.Close()
+			return cand
+		}
+	}
+	if ln, err := net.Listen("tcp", fmt.Sprintf("%s:0", host)); err == nil {
+		p := ln.Addr().(*net.TCPAddr).Port
+		_ = ln.Close()
+		return p
+	}
+	return 8081
+}
+
+// CheckPortAvailability comprueba en tiempo real si un puerto TCP está libre en el SO actual.
+func CheckPortAvailability(host string, port int, currentActivePort int) map[string]any {
+	if host != "0.0.0.0" && host != "127.0.0.1" && host != "::1" {
+		host = "127.0.0.1"
+	}
+	validRange := (port >= 1024 && port <= 65535) || port == 80 || port == 443
+	if !validRange {
+		return map[string]any{
+			"port":               port,
+			"available":          false,
+			"in_use_by_melenudos": false,
+			"privileged":         port > 0 && port < 1024,
+			"suggested_port":     findNextFreePort(host, 8079),
+			"status":             "invalid",
+		}
+	}
+	if port == currentActivePort && currentActivePort > 0 {
+		return map[string]any{
+			"port":               port,
+			"available":          true,
+			"in_use_by_melenudos": true,
+			"privileged":         port < 1024,
+			"suggested_port":     port,
+			"status":             "current",
+		}
+	}
+	ln, err := net.Listen("tcp", fmt.Sprintf("%s:%d", host, port))
+	if err == nil {
+		_ = ln.Close()
+		return map[string]any{
+			"port":               port,
+			"available":          true,
+			"in_use_by_melenudos": false,
+			"privileged":         port < 1024,
+			"suggested_port":     port,
+			"status":             "available",
+		}
+	}
+	otherMelenudos := isAlreadyRunning(port)
+	return map[string]any{
+		"port":               port,
+		"available":          false,
+		"in_use_by_melenudos": otherMelenudos,
+		"privileged":         port < 1024,
+		"suggested_port":     findNextFreePort(host, port),
+		"status":             "in_use",
+		"error":              err.Error(),
+	}
 }
 
 func (s *MelenudosServer) Stop() {
@@ -160,6 +349,9 @@ func (s *MelenudosServer) Stop() {
 	if webPool != nil {
 		webPool.Stop()
 	}
+	if s.paths != nil && s.paths.RuntimeFile != "" {
+		_ = os.Remove(s.paths.RuntimeFile)
+	}
 	s.logger.Logf("Melenudos server stopped cleanly.")
 }
 
@@ -169,10 +361,23 @@ func (s *MelenudosServer) Config() AppConfig {
 	return s.cfg
 }
 
-func (s *MelenudosServer) LocalURL() string {
+func (s *MelenudosServer) ActivePort() int {
 	s.mu.RLock()
 	defer s.mu.RUnlock()
-	return fmt.Sprintf("http://127.0.0.1:%d", s.cfg.Port)
+	if s.activePort > 0 {
+		return s.activePort
+	}
+	return s.cfg.Port
+}
+
+func (s *MelenudosServer) PortConflict() (bool, string) {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	return s.portConflict, s.portConflictReason
+}
+
+func (s *MelenudosServer) LocalURL() string {
+	return fmt.Sprintf("http://127.0.0.1:%d", s.ActivePort())
 }
 
 func (s *MelenudosServer) ControlURL() string {
@@ -483,6 +688,18 @@ func (s *MelenudosServer) handleControl(w http.ResponseWriter, r *http.Request) 
 		_, _ = io.WriteString(w, renderControlHTML(s.controlToken))
 		return
 
+	case "/_control/api/check-port":
+		portNum, _ := strconv.Atoi(strings.TrimSpace(r.URL.Query().Get("port")))
+		hostParam := strings.TrimSpace(r.URL.Query().Get("host"))
+		s.mu.RLock()
+		curActive := s.activePort
+		if hostParam == "" {
+			hostParam = s.cfg.Host
+		}
+		s.mu.RUnlock()
+		writeJSON(w, http.StatusOK, CheckPortAvailability(hostParam, portNum, curActive))
+		return
+
 	case "/_control/api/status":
 		s.mu.RLock()
 		cfg := s.cfg
@@ -490,6 +707,16 @@ func (s *MelenudosServer) handleControl(w http.ResponseWriter, r *http.Request) 
 		running := s.running
 		lastErr := s.lastErr
 		startedAt := s.startedAt
+		activePort := s.activePort
+		if activePort <= 0 {
+			activePort = cfg.Port
+		}
+		configuredPort := s.configuredPort
+		if configuredPort <= 0 {
+			configuredPort = cfg.Port
+		}
+		portConflict := s.portConflict
+		portConflictReason := s.portConflictReason
 		webActive, sseActive := 0, 0
 		if s.webPool != nil {
 			webActive = s.webPool.ActiveCount()
@@ -507,28 +734,34 @@ func (s *MelenudosServer) handleControl(w http.ResponseWriter, r *http.Request) 
 		lanIP := DetectLANIP()
 		lanURL := ""
 		if cfg.Host == "0.0.0.0" && lanIP != "" {
-			lanURL = fmt.Sprintf("http://%s:%d", lanIP, cfg.Port)
+			lanURL = fmt.Sprintf("http://%s:%d", lanIP, activePort)
 		}
 
 		writeJSON(w, http.StatusOK, map[string]any{
-			"version":         AppVersion,
-			"os":              runtime.GOOS,
-			"arch":            runtime.GOARCH,
-			"running":         running,
-			"uptime_seconds":  int(time.Since(startedAt).Seconds()),
-			"local_url":       fmt.Sprintf("http://127.0.0.1:%d", cfg.Port),
-			"lan_url":         lanURL,
-			"lan_ip":          lanIP,
-			"web_workers":     webActive,
-			"sse_workers":     sseActive,
-			"data_dir":        s.paths.DataDir,
-			"sqlite_file":     s.paths.SQLiteFile,
-			"config":          safeCfg,
-			"binaries":        bins,
-			"last_error":      lastErr,
-			"scan_running":    s.scanner.IsRunning(),
-			"scan_status":     s.scanner.LastStatus(),
-			"logs":            s.logger.Lines(),
+			"app":                  "melenudos",
+			"version":              AppVersion,
+			"os":                   runtime.GOOS,
+			"arch":                 runtime.GOARCH,
+			"running":              running,
+			"uptime_seconds":       int(time.Since(startedAt).Seconds()),
+			"configured_port":      configuredPort,
+			"active_port":          activePort,
+			"port_conflict":        portConflict,
+			"port_conflict_reason": portConflictReason,
+			"local_url":            fmt.Sprintf("http://127.0.0.1:%d", activePort),
+			"lan_url":              lanURL,
+			"lan_ip":               lanIP,
+			"public_url":           cfg.PublicURL(activePort),
+			"web_workers":          webActive,
+			"sse_workers":          sseActive,
+			"data_dir":             s.paths.DataDir,
+			"sqlite_file":          s.paths.SQLiteFile,
+			"config":               safeCfg,
+			"binaries":             bins,
+			"last_error":           lastErr,
+			"scan_running":         s.scanner.IsRunning(),
+			"scan_status":          s.scanner.LastStatus(),
+			"logs":                 s.logger.Lines(),
 		})
 		return
 
@@ -544,6 +777,8 @@ func (s *MelenudosServer) handleControl(w http.ResponseWriter, r *http.Request) 
 		}
 		s.mu.Lock()
 		prev := s.cfg
+		curActivePort := s.activePort
+		wasConflict := s.portConflict
 		if incoming.DBPass == "********" {
 			incoming.DBPass = prev.DBPass
 		}
@@ -551,6 +786,22 @@ func (s *MelenudosServer) handleControl(w http.ResponseWriter, r *http.Request) 
 			incoming.AppKey = prev.AppKey
 		}
 		incoming.Normalize()
+
+		// Comprobar si el nuevo puerto elegido está ocupado por otra aplicación antes de reiniciar
+		if incoming.Port != curActivePort && incoming.Port != prev.Port {
+			check := CheckPortAvailability(incoming.Host, incoming.Port, curActivePort)
+			if avail, _ := check["available"].(bool); !avail {
+				s.mu.Unlock()
+				suggested, _ := check["suggested_port"].(int)
+				writeJSON(w, http.StatusConflict, map[string]any{
+					"error":          fmt.Sprintf("Port %d is already in use. Suggested free port: %d.", incoming.Port, suggested),
+					"port_conflict":  true,
+					"suggested_port": suggested,
+				})
+				return
+			}
+		}
+
 		if err := SaveConfig(s.paths.ConfigFile, incoming); err != nil {
 			s.mu.Unlock()
 			writeJSON(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
@@ -559,12 +810,16 @@ func (s *MelenudosServer) handleControl(w http.ResponseWriter, r *http.Request) 
 		s.cfg = incoming
 		s.mu.Unlock()
 
-		s.logger.Logf("Configuration updated via Control Panel (port=%d, host=%s, db=%s, library=%s)",
-			incoming.Port, incoming.Host, incoming.DBDriver, incoming.LibraryPath)
+		s.logger.Logf("Configuration updated via Control Panel (port=%d, host=%s, domain=%q, https=%v, db=%s, library=%s)",
+			incoming.Port, incoming.Host, incoming.Domain, incoming.UseHTTPS, incoming.DBDriver, incoming.LibraryPath)
 
+		targetPort := incoming.Port
+		if incoming.Port == prev.Port && wasConflict && curActivePort > 0 {
+			targetPort = curActivePort
+		}
 		writeJSON(w, http.StatusOK, map[string]any{
-			"ok":           true,
-			"new_local_url": fmt.Sprintf("http://127.0.0.1:%d/_control", incoming.Port),
+			"ok":            true,
+			"new_local_url": fmt.Sprintf("http://127.0.0.1:%d/_control", targetPort),
 		})
 		s.triggerRestart()
 		return
@@ -581,9 +836,10 @@ func (s *MelenudosServer) handleControl(w http.ResponseWriter, r *http.Request) 
 		s.mu.RLock()
 		cfg := s.cfg
 		bins := s.bins
+		activePort := s.activePort
 		s.mu.RUnlock()
 
-		env := BuildWorkerEnv(cfg, s.paths, bins)
+		env := BuildWorkerEnv(cfg, s.paths, bins, activePort)
 		if err := s.scanner.Trigger(bins.PHPPath, s.paths.WebRoot, body.Type, env, s.logger); err != nil {
 			writeJSON(w, http.StatusConflict, map[string]string{"error": err.Error()})
 			return

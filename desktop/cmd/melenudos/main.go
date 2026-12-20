@@ -2,8 +2,10 @@ package main
 
 import (
 	"context"
+	"encoding/json"
 	"flag"
 	"fmt"
+	"io"
 	"net/http"
 	"os"
 	"os/signal"
@@ -17,6 +19,7 @@ func main() {
 	var (
 		flagPort        = flag.Int("port", 0, "Override HTTP listen port")
 		flagHost        = flag.String("host", "", "Override listen host (127.0.0.1 or 0.0.0.0)")
+		flagDomain      = flag.String("domain", "", "Override custom public domain (e.g. music.example.com)")
 		flagLibrary     = flag.String("library", "", "Override music library directory path")
 		flagWebRoot     = flag.String("web-root", "", "Explicit path to Melenudos PHP web root")
 		flagDataDir     = flag.String("data-dir", "", "Explicit path to persistent data directory")
@@ -52,19 +55,24 @@ func main() {
 	if *flagHost != "" {
 		cfg.Host = *flagHost
 	}
+	if *flagDomain != "" {
+		cfg.Domain = *flagDomain
+	}
 	if *flagLibrary != "" {
 		cfg.LibraryPath = ExpandUserPath(*flagLibrary)
 	}
 	cfg.Normalize()
 
-	// Comprobación de instancia única: si ya hay un servidor Melenudos escuchando en ese puerto, abrirlo y salir
-	if !*flagHeadless && isAlreadyRunning(cfg.Port) {
-		target := fmt.Sprintf("http://127.0.0.1:%d/", cfg.Port)
-		if *flagOpenControl {
-			target = fmt.Sprintf("http://127.0.0.1:%d/_control", cfg.Port)
+	// Comprobación de instancia única: si ya hay un servidor Melenudos escuchando (en el puerto configurado o fallback), abrirlo y salir
+	if !*flagHeadless {
+		if runningPort, ok := findRunningInstancePort(paths, cfg.Port); ok {
+			target := fmt.Sprintf("http://127.0.0.1:%d/", runningPort)
+			if *flagOpenControl {
+				target = fmt.Sprintf("http://127.0.0.1:%d/_control", runningPort)
+			}
+			openAppWindow(target)
+			return
 		}
-		openAppWindow(target)
-		return
 	}
 
 	quitCh := make(chan struct{})
@@ -126,12 +134,43 @@ func main() {
 	srv.Stop()
 }
 
+func findRunningInstancePort(paths *RuntimePaths, configuredPort int) (int, bool) {
+	if isAlreadyRunning(configuredPort) {
+		return configuredPort, true
+	}
+	if paths != nil && paths.RuntimeFile != "" {
+		if raw, err := os.ReadFile(paths.RuntimeFile); err == nil {
+			var st RuntimeState
+			if json.Unmarshal(raw, &st) == nil && st.ActivePort > 0 && st.ActivePort != configuredPort {
+				if isAlreadyRunning(st.ActivePort) {
+					return st.ActivePort, true
+				}
+			}
+		}
+	}
+	return 0, false
+}
+
 func isAlreadyRunning(port int) bool {
+	if port <= 0 || port > 65535 {
+		return false
+	}
 	client := &http.Client{Timeout: 700 * time.Millisecond}
 	resp, err := client.Get(fmt.Sprintf("http://127.0.0.1:%d/_control/api/status", port))
 	if err != nil {
 		return false
 	}
-	_ = resp.Body.Close()
-	return resp.StatusCode == http.StatusOK
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		return false
+	}
+	var payload struct {
+		App     string `json:"app"`
+		Version string `json:"version"`
+		Running bool   `json:"running"`
+	}
+	if err := json.NewDecoder(io.LimitReader(resp.Body, 64<<10)).Decode(&payload); err != nil {
+		return false
+	}
+	return payload.App == "melenudos" || (payload.Running && payload.Version != "")
 }

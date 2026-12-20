@@ -31,6 +31,11 @@ final class SetupController
             return Response::redirect('/');
         }
 
+        $envDomain = trim((string) (getenv('APP_DOMAIN') ?: ''));
+        $envPortRaw = (int) (getenv('APP_PORT') ?: ($_SERVER['SERVER_PORT'] ?? 8080));
+        $envPort = ($envPortRaw >= 1 && $envPortRaw <= 65535) ? $envPortRaw : 8080;
+        $envHttps = in_array(strtolower((string) (getenv('APP_FORCE_HTTPS') ?: '')), ['1', 'true'], true);
+
         return $this->pages->render('pages/install', [
             'title' => 'Instalación inicial',
             'old' => [
@@ -38,6 +43,9 @@ final class SetupController
                 'username' => 'admin',
                 'display_name' => 'Administrador',
                 'email' => '',
+                'app_domain' => $envDomain,
+                'app_port' => (string) $envPort,
+                'force_https' => $envHttps,
                 'registration_enabled' => false,
             ],
             'errors' => [],
@@ -67,6 +75,9 @@ final class SetupController
                     'username' => (string) ($input['username'] ?? 'admin'),
                     'display_name' => (string) ($input['display_name'] ?? ''),
                     'email' => (string) ($input['email'] ?? ''),
+                    'app_domain' => (string) ($input['app_domain'] ?? ''),
+                    'app_port' => (string) ($input['app_port'] ?? '8080'),
+                    'force_https' => !empty($input['force_https']),
                     'registration_enabled' => !empty($input['registration_enabled']),
                 ],
                 'errors' => $e->errors(),

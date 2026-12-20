@@ -20,6 +20,8 @@ const AppVersion = "1.0.0"
 type AppConfig struct {
 	Host        string `json:"host"`          // "127.0.0.1" (solo local) o "0.0.0.0" (red local LAN)
 	Port        int    `json:"port"`          // Puerto HTTP local (por defecto 8080)
+	Domain      string `json:"domain"`        // Dominio personalizado opcional (ej. music.midominio.com)
+	UseHTTPS    bool   `json:"use_https"`     // Activo cuando un proxy inverso (Nginx/Caddy/Cloudflare) sirve HTTPS
 	LibraryPath string `json:"library_path"`  // Carpeta de música (solo lectura)
 	DBDriver    string `json:"db_driver"`     // "sqlite" (por defecto) o "mysql" (MariaDB externo)
 	DBHost      string `json:"db_host"`       // Solo si db_driver == "mysql"
@@ -39,12 +41,13 @@ type AppConfig struct {
 
 // RuntimePaths reúne todos los directorios resueltos de forma multiplataforma.
 type RuntimePaths struct {
-	WebRoot    string // Raíz de la aplicación PHP (app/, public/, vendor/, database/, templates/)
-	DataDir    string // Directorio persistente de datos de usuario del SO
-	StorageDir string // Subdirectorio storage/ dentro de DataDir (logs, covers, avatars, transcodes, sessions, sqlite)
-	ConfigFile string // config.json dentro de DataDir
-	SQLiteFile string // melenudos.sqlite dentro de StorageDir
-	BinDir     string // Directorio opcional de binarios empaquetados (bin/)
+	WebRoot     string // Raíz de la aplicación PHP (app/, public/, vendor/, database/, templates/)
+	DataDir     string // Directorio persistente de datos de usuario del SO
+	StorageDir  string // Subdirectorio storage/ dentro de DataDir (logs, covers, avatars, transcodes, sessions, sqlite)
+	ConfigFile  string // config.json dentro de DataDir
+	RuntimeFile string // runtime.json con puerto activo y estado en vivo (para macOS app y detección de instancia)
+	SQLiteFile  string // melenudos.sqlite dentro de StorageDir
+	BinDir      string // Directorio opcional de binarios empaquetados (bin/)
 }
 
 // DefaultDataDir devuelve el directorio de datos estándar según el SO:
@@ -125,12 +128,13 @@ func ResolveRuntimePaths(explicitWebRoot, explicitDataDir string) (*RuntimePaths
 	}
 
 	return &RuntimePaths{
-		WebRoot:    webRoot,
-		DataDir:    dataDir,
-		StorageDir: storageDir,
-		ConfigFile: filepath.Join(dataDir, "config.json"),
-		SQLiteFile: filepath.Join(storageDir, "melenudos.sqlite"),
-		BinDir:     binDir,
+		WebRoot:     webRoot,
+		DataDir:     dataDir,
+		StorageDir:  storageDir,
+		ConfigFile:  filepath.Join(dataDir, "config.json"),
+		RuntimeFile: filepath.Join(dataDir, "runtime.json"),
+		SQLiteFile:  filepath.Join(storageDir, "melenudos.sqlite"),
+		BinDir:      binDir,
 	}, nil
 }
 
@@ -246,6 +250,10 @@ func (c *AppConfig) Normalize() {
 			c.Port = 8080
 		}
 	}
+	c.Domain = SanitizeDomain(c.Domain)
+	if c.Domain == "" {
+		c.UseHTTPS = false
+	}
 	c.LibraryPath = ExpandUserPath(c.LibraryPath)
 	if c.LibraryPath == "" {
 		c.LibraryPath = DefaultMusicDir()
@@ -290,24 +298,87 @@ func ExpandUserPath(p string) string {
 	return filepath.Clean(p)
 }
 
+// SanitizeDomain limpia un dominio o IP introducido por el usuario, eliminando esquema y rutas.
+func SanitizeDomain(raw string) string {
+	d := strings.TrimSpace(raw)
+	if d == "" {
+		return ""
+	}
+	lower := strings.ToLower(d)
+	lower = strings.TrimPrefix(lower, "https://")
+	lower = strings.TrimPrefix(lower, "http://")
+	if idx := strings.IndexAny(lower, "/?#"); idx >= 0 {
+		lower = lower[:idx]
+	}
+	lower = strings.TrimSpace(strings.TrimSuffix(lower, "."))
+	if lower == "" {
+		return ""
+	}
+	// Si el usuario incluyó :puerto en el campo dominio, conservar solo el host
+	if host, _, err := net.SplitHostPort(lower); err == nil {
+		lower = host
+	}
+	// Permitir solo caracteres válidos de hostname / IPv4 / IPv6
+	for _, r := range lower {
+		isAllowed := (r >= 'a' && r <= 'z') || (r >= '0' && r <= '9') || r == '-' || r == '.' || r == ':'
+		if !isAllowed {
+			return ""
+		}
+	}
+	return lower
+}
+
+// PublicURL construye la URL pública si el usuario configuró un dominio personalizado.
+func (c AppConfig) PublicURL(activePort int) string {
+	d := SanitizeDomain(c.Domain)
+	if d == "" {
+		return ""
+	}
+	if activePort <= 0 {
+		activePort = c.Port
+	}
+	if c.UseHTTPS {
+		return "https://" + d
+	}
+	if activePort == 80 {
+		return "http://" + d
+	}
+	return fmt.Sprintf("http://%s:%d", d, activePort)
+}
+
 // BuildWorkerEnv construye las variables de entorno inyectadas a cada worker PHP y al escáner.
-func BuildWorkerEnv(cfg AppConfig, paths *RuntimePaths, bins BinaryStatus) []string {
+func BuildWorkerEnv(cfg AppConfig, paths *RuntimePaths, bins BinaryStatus, activePort int) []string {
+	if activePort <= 0 {
+		activePort = cfg.Port
+	}
+	appURL := fmt.Sprintf("http://127.0.0.1:%d", activePort)
+	if pub := cfg.PublicURL(activePort); pub != "" {
+		appURL = pub
+	}
+	forceHTTPS := "0"
+	if cfg.UseHTTPS && cfg.Domain != "" {
+		forceHTTPS = "1"
+	}
+
 	env := os.Environ()
 	overrides := map[string]string{
-		"APP_ENV":        "production",
-		"APP_DEBUG":      "false",
-		"APP_URL":        fmt.Sprintf("http://127.0.0.1:%d", cfg.Port),
-		"APP_TIMEZONE":   "UTC",
-		"STORAGE_PATH":   paths.StorageDir,
-		"LIBRARY_PATH":   cfg.LibraryPath,
-		"DB_DRIVER":      cfg.DBDriver,
-		"DB_SQLITE_PATH": paths.SQLiteFile,
-		"DB_HOST":        cfg.DBHost,
-		"DB_PORT":        fmt.Sprintf("%d", cfg.DBPort),
-		"DB_NAME":        cfg.DBName,
-		"DB_USER":        cfg.DBUser,
-		"DB_PASS":        cfg.DBPass,
-		"DB_CHARSET":     "utf8mb4",
+		"APP_ENV":          "production",
+		"APP_DEBUG":        "false",
+		"APP_URL":          appURL,
+		"APP_DOMAIN":       cfg.Domain,
+		"APP_PORT":         fmt.Sprintf("%d", activePort),
+		"APP_FORCE_HTTPS":  forceHTTPS,
+		"APP_TIMEZONE":     "UTC",
+		"STORAGE_PATH":     paths.StorageDir,
+		"LIBRARY_PATH":     cfg.LibraryPath,
+		"DB_DRIVER":        cfg.DBDriver,
+		"DB_SQLITE_PATH":   paths.SQLiteFile,
+		"DB_HOST":          cfg.DBHost,
+		"DB_PORT":          fmt.Sprintf("%d", cfg.DBPort),
+		"DB_NAME":          cfg.DBName,
+		"DB_USER":          cfg.DBUser,
+		"DB_PASS":          cfg.DBPass,
+		"DB_CHARSET":       "utf8mb4",
 		"SSE_MAX_DURATION": "25",
 	}
 	if bins.PHPPath != "" {

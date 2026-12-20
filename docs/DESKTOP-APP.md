@@ -87,13 +87,26 @@ Melenudos **never modifies or deletes** files inside your Music Library folder.
 
 ---
 
-## 4. Server Control Panel (`/_control`)
+## 4. Server Control Panel (`/_control`), Custom Domains & Port Conflicts
 
-Accessible exclusively from the host machine (`http://127.0.0.1:8080/_control`, blocked with HTTP 403 for remote LAN devices):
+Accessible exclusively from the host machine (`http://127.0.0.1:<active-port>/_control`, blocked with HTTP 403 for remote LAN devices):
 - Switch interface language (**EN / ES / FR / 日本語 / 中文**).
-- Configure Music Library path, HTTP port, Localhost vs LAN sharing (`0.0.0.0`), and Database engine (Embedded SQLite vs External MariaDB).
+- Configure **Music Library path**, **HTTP Port**, **Localhost vs LAN sharing (`0.0.0.0`)**, **Custom Domain**, **HTTPS / Reverse Proxy mode**, and **Database engine** (Embedded SQLite vs External MariaDB).
 - Inspect detected PHP extensions & FFmpeg status.
 - Trigger incremental or full music library scans and watch live server logs.
+
+### Automatic Port-Conflict Detection (macOS · Windows · Linux/Debian)
+- **At startup:** If your configured port (default `8080`) is already occupied by another service (or requires root/admin privileges such as ports `< 1024`), Melenudos **never crashes silently**. It automatically probes and binds to the next free port (e.g. `8081`), writes the live active port to `<DataDir>/runtime.json` (automatically synced with the macOS app window & Menu Bar, Windows System Tray, and Linux desktop launcher), and displays a clear warning banner in `/_control` with a one-click option to keep the fallback port.
+- **In the Control Panel (`/_control`):** Typing any port runs a real-time availability check (`GET /_control/api/check-port`) showing immediately whether the port is free, currently used by Melenudos, or occupied by another application (with a one-click suggested free port button). Attempting to save an occupied port returns HTTP `409 Conflict` with the next free port.
+- **Single-instance awareness:** Relaunching Melenudos while it is already running (even on an automatic fallback port) opens the running instance instead of spawning a duplicate server.
+
+### Using Your Own Custom Domain & HTTPS
+You can enter your custom domain (e.g., `music.yourdomain.com`), HTTP port, and HTTPS mode either:
+1. During the initial web setup wizard (`/instalacion`),
+2. Inside the **Server Control Panel (`/_control`)** (macOS / Windows / Linux), or
+3. Anytime later in **Administration (`/admin`)** or via CLI (`melenudos --domain music.yourdomain.com --port 8080`).
+
+When exposing Melenudos publicly over HTTPS on your own domain, point your reverse proxy (**Nginx**, **Caddy**, **Traefik**, or **Cloudflare Tunnel**) to `http://127.0.0.1:<active-port>` and enable **HTTPS active via Reverse Proxy** so Melenudos generates canonical `https://` links and Playflow URLs.
 
 ---
 

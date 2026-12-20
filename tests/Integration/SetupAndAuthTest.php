@@ -13,6 +13,7 @@ use App\Core\Response;
 use App\Repositories\UserRepository;
 use App\Services\AuthService;
 use App\Services\MailService;
+use App\Services\SettingsService;
 
 /**
  * Pruebas de integración del flujo de primer inicio (/instalacion), login, logout,
@@ -269,5 +270,28 @@ final class SetupAndAuthTest extends IntegrationTestCase
         ]);
         $this->assertSame(302, $loginNew->status());
         $this->assertTrue($app->container()->get(AuthService::class)->check());
+    }
+
+    public function testInstallSavesOptionalDomainPortAndHttps(): void
+    {
+        $app = $this->createApp();
+
+        $ok = $this->postWithCsrf($app, '/instalacion', [
+            'site_name' => 'Melenudos Studio',
+            'username' => 'admin_dom',
+            'display_name' => 'Admin Domain',
+            'email' => 'admin@example.test',
+            'password' => 'SuperSegura2026!',
+            'password_confirm' => 'SuperSegura2026!',
+            'app_domain' => 'https://Music.Example.COM/extra',
+            'app_port' => '8443',
+            'force_https' => '1',
+        ]);
+        $this->assertSame(302, $ok->status());
+
+        $settings = $app->container()->get(SettingsService::class);
+        $this->assertSame('music.example.com', $settings->getString('app_domain'));
+        $this->assertSame(8443, $settings->getInt('app_port'));
+        $this->assertTrue($settings->getBool('force_https'));
     }
 }

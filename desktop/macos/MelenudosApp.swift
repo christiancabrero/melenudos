@@ -8,6 +8,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
     private var serverProcess: Process?
     private var serverPort: Int = 8080
     private var serverHost: String = "127.0.0.1"
+    private var portConflict: Bool = false
     private var urlLabelItem: NSMenuItem?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
@@ -34,17 +35,41 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
         return false
     }
 
-    // MARK: - Config reading
+    // MARK: - Config & Runtime state reading
+
+    private func appSupportDir() -> URL {
+        let appSupport = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first!
+        return appSupport.appendingPathComponent("Melenudos")
+    }
 
     private func configFilePath() -> URL {
-        let appSupport = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first!
-        return appSupport.appendingPathComponent("Melenudos/config.json")
+        return appSupportDir().appendingPathComponent("config.json")
+    }
+
+    private func runtimeFilePath() -> URL {
+        return appSupportDir().appendingPathComponent("runtime.json")
     }
 
     private func loadSavedPort() {
+        portConflict = false
+        // 1. Leer primero runtime.json (puerto activo real, incluso tras fallback automático por conflicto)
+        if let rData = try? Data(contentsOf: runtimeFilePath()),
+           let rJson = try? JSONSerialization.jsonObject(with: rData) as? [String: Any] {
+            if let ap = rJson["active_port"] as? Int, ap >= 80 && ap <= 65535 {
+                serverPort = ap
+                portConflict = (rJson["port_conflict"] as? Bool) ?? false
+                if let h = rJson["host"] as? String, !h.isEmpty {
+                    serverHost = h
+                }
+                updateStatusBarLabel()
+                return
+            }
+        }
+        // 2. Fallback a config.json si aún no existe runtime.json
         let cfgURL = configFilePath()
         guard let data = try? Data(contentsOf: cfgURL),
               let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else {
+            updateStatusBarLabel()
             return
         }
         if let p = json["port"] as? Int, p >= 80 && p <= 65535 {
@@ -53,6 +78,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
         if let h = json["host"] as? String, !h.isEmpty {
             serverHost = h
         }
+        updateStatusBarLabel()
+    }
+
+    private func updateStatusBarLabel() {
+        let suffix = portConflict ? " (fallback)" : ""
+        urlLabelItem?.title = "Server: \(baseURL)\(suffix)"
     }
 
     private var baseURL: String {
@@ -206,11 +237,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
         window.contentView = container
 
         // Pantalla inicial de carga mientras arranca el servidor local
-        var iconTag = "<div style=\"width:68px;height:68px;margin:0 auto 14px;border-radius:16px;background:linear-gradient(135deg,#ff741f,#ff5200);\"></div>"
+        var iconTag = "<div style=\"width:68px;height:68px;margin:0 auto 14px;border-radius:16px;background:#FF5000;\"></div>"
         if let svgURL = Bundle.main.url(forResource: "web/public/assets/images/melenudos-icon", withExtension: "svg"),
            let svgData = try? Data(contentsOf: svgURL) {
             let b64 = svgData.base64EncodedString()
-            iconTag = "<img src=\"data:image/svg+xml;base64,\(b64)\" width=\"72\" height=\"72\" style=\"margin:0 auto 14px;display:block;filter:drop-shadow(0 8px 20px rgba(255,82,0,0.35));\" alt=\"Melenudos\">"
+            iconTag = "<img src=\"data:image/svg+xml;base64,\(b64)\" width=\"72\" height=\"72\" style=\"margin:0 auto 14px;display:block;\" alt=\"Melenudos\">"
         }
         let loadingHTML = """
         <!doctype html><html><body style="margin:0;background:#0b0d10;color:#edf1f7;font-family:-apple-system,sans-serif;display:grid;place-items:center;height:100vh;">
@@ -301,15 +332,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
     }
 
     private func waitForServerAndLoad(attemptsLeft: Int) {
+        loadSavedPort()
         checkServerReady { [weak self] ready in
             guard let self = self else { return }
             if ready {
+                self.updateStatusBarLabel()
                 self.loadURL(self.baseURL + "/")
             } else if attemptsLeft > 0 {
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) {
                     self.waitForServerAndLoad(attemptsLeft: attemptsLeft - 1)
                 }
             } else {
+                self.loadSavedPort()
                 self.loadURL(self.baseURL + "/_control")
             }
         }
@@ -322,8 +356,28 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
         }
         var req = URLRequest(url: url)
         req.timeoutInterval = 0.8
-        URLSession.shared.dataTask(with: req) { _, resp, err in
-            let ok = (err == nil) && ((resp as? HTTPURLResponse)?.statusCode == 200)
+        URLSession.shared.dataTask(with: req) { data, resp, err in
+            var ok = false
+            if err == nil,
+               (resp as? HTTPURLResponse)?.statusCode == 200,
+               let data = data,
+               let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any] {
+                if let appName = json["app"] as? String, appName == "melenudos" {
+                    ok = true
+                } else if let running = json["running"] as? Bool, running, json["version"] != nil {
+                    ok = true
+                }
+                if ok, let ap = json["active_port"] as? Int, ap >= 80 && ap <= 65535 {
+                    let conflict = (json["port_conflict"] as? Bool) ?? false
+                    DispatchQueue.main.async {
+                        self.serverPort = ap
+                        self.portConflict = conflict
+                        self.updateStatusBarLabel()
+                        completion(true)
+                    }
+                    return
+                }
+            }
             DispatchQueue.main.async { completion(ok) }
         }.resume()
     }
