@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Melenudos v1.0.0 — Cross-Platform Native App & Release Builder
+# Melenudos v1.0.1 — Cross-Platform Native App & Release Builder
 # Builds:
 #   - macOS Universal (.app + .dmg + .zip) [Apple Silicon arm64 + Intel x86_64]
 #   - Windows (.zip with icon-embedded Melenudos.exe + installer) [amd64 + arm64]
@@ -9,7 +9,7 @@ set -euo pipefail
 #   - Unix/Linux Manual Server archive (.tar.gz)
 #   - SHA256SUMS.txt
 
-VERSION="${1:-1.0.0}"
+VERSION="${1:-1.0.1}"
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT_DIR="$(cd "${SCRIPT_DIR}/../.." && pwd)"
 DESKTOP_DIR="${ROOT_DIR}/desktop"

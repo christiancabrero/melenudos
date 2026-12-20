@@ -435,7 +435,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
 
     @objc private func showAbout() {
         let alert = NSAlert()
-        alert.messageText = "Melenudos v1.0.0"
+        alert.messageText = "Melenudos v1.0.1"
         alert.informativeText = "Private, self-hosted music platform & local web server for macOS, Linux, and Windows.\n\nLocal server: \(baseURL)"
         alert.runModal()
     }

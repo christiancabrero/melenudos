@@ -127,7 +127,7 @@ pre.logs {
       <img class="brand-badge" src="/assets/images/melenudos-icon.svg" alt="Melenudos">
       <div>
         <h1 data-i18n="title">Melenudos · Local Server</h1>
-        <small id="meta-line">v1.0.0</small>
+        <small id="meta-line">v1.0.1</small>
       </div>
     </div>
     <div class="header-actions">
