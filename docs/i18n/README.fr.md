@@ -21,7 +21,7 @@
 
 ## Présentation
 
-**Melenudos** est développé **100 % depuis zéro** (sans Navidrome, Plex, Jellyfin, Node.js ni Electron). Il réunit une **interface visuelle moderne type Spotify** et une **table technique audiophile style Cog** (codec, débit, fréquence d'échantillonnage, profondeur de bits), un lecteur HTML5 continu avec streaming `206 Partial Content`, transcodage FFmpeg à la volée, playlists, favoris, notes 1–5 étoiles et **Playflow** (salons d'écoute synchronisée par SSE avec chat en direct).
+**Melenudos** est développé **100 % depuis zéro** (sans Navidrome, Plex, Jellyfin, Node.js ni Electron). Il réunit une **interface visuelle moderne type Spotify** et une **table technique audiophile style Cog** (codec, débit, fréquence d'échantillonnage, profondeur de bits), un lecteur HTML5 continu avec streaming `206 Partial Content`, l'intégration native **Media Session API** (contrôles écran verrouillé Android/iOS, touches multimédia, casques Bluetooth, pochette et barre de progression synchronisées), transcodage FFmpeg à la volée, playlists, favoris, notes 1–5 étoiles et **Playflow** (salons d'écoute synchronisée par SSE avec chat en direct).
 
 ---
 
@@ -72,7 +72,7 @@ Téléchargez les paquets depuis **[GitHub Releases](https://github.com/christia
   - macOS : `brew install php ffmpeg`
   - Debian / Ubuntu : `sudo apt install -y php-cli php-sqlite3 php-gd php-mbstring php-intl php-curl php-zip ffmpeg`
   - Windows : `winget install PHP.PHP.8.4` et `winget install Gyan.FFmpeg`
-- **macOS :** Ouvrez `Melenudos-1.0.1-macos-universal.dmg` et glissez **Melenudos.app** dans *Applications*.
-- **Windows :** Extrayez `Melenudos-1.0.1-windows-amd64.zip` et lancez **`install.bat`** (ou **`Melenudos.exe`** en mode portable).
-- **Linux :** `sudo apt install ./melenudos_1.0.1_amd64.deb` puis `melenudos` (ou `melenudos --headless --host 0.0.0.0 --port 8080`).
+- **macOS :** Ouvrez `Melenudos-1.0.2-macos-universal.dmg` et glissez **Melenudos.app** dans *Applications*.
+- **Windows :** Extrayez `Melenudos-1.0.2-windows-amd64.zip` et lancez **`install.bat`** (ou **`Melenudos.exe`** en mode portable).
+- **Linux :** `sudo apt install ./melenudos_1.0.2_amd64.deb` puis `melenudos` (ou `melenudos --headless --host 0.0.0.0 --port 8080`).
 - **Serveur Manuel Unix/Linux :** Consultez [`docs/setup/INSTALL-MANUAL.md`](../setup/INSTALL-MANUAL.md) et [`docs/DESKTOP-APP.md`](../DESKTOP-APP.md).

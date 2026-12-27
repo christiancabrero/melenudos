@@ -13,7 +13,7 @@ import (
 	"strings"
 )
 
-const AppVersion = "1.0.1"
+const AppVersion = "1.0.2"
 
 // AppConfig almacena la configuración persistente de la aplicación de escritorio
 // en el directorio de datos nativo del sistema operativo.

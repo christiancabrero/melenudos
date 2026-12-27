@@ -21,7 +21,7 @@
 
 ## ¿Qué es Melenudos?
 
-**Melenudos** está desarrollado **100 % desde cero** sin Navidrome, Plex, Jellyfin, Node.js ni Electron. Combina una **interfaz visual moderna tipo Spotify** con una **tabla técnica audiófila estilo Cog** (códec, bitrate, frecuencia de muestreo, profundidad de bits, formato lossless), reproductor HTML5 persistente con streaming `206 Partial Content`, transcodificación FFmpeg bajo demanda, listas personalizadas, favoritos, estrellas 1–5 y **Playflow** (salas de escucha sincronizada en directo mediante SSE con chat).
+**Melenudos** está desarrollado **100 % desde cero** sin Navidrome, Plex, Jellyfin, Node.js ni Electron. Combina una **interfaz visual moderna tipo Spotify** con una **tabla técnica audiófila estilo Cog** (códec, bitrate, frecuencia de muestreo, profundidad de bits, formato lossless), reproductor HTML5 persistente con streaming `206 Partial Content`, integración nativa con **Media Session API** (controles en pantalla de bloqueo de Android/iOS, notificaciones del SO, teclas multimedia y auriculares Bluetooth con progreso y carátula en vivo), transcodificación FFmpeg bajo demanda, listas personalizadas, favoritos, estrellas 1–5 y **Playflow** (salas de escucha sincronizada en directo mediante SSE con chat).
 
 ---
 
@@ -77,9 +77,9 @@ Descarga la última versión desde **[Releases de GitHub](https://github.com/chr
   - **Ubuntu / Debian / Raspberry Pi:** `sudo apt install -y php-cli php-sqlite3 php-gd php-mbstring php-intl php-curl php-zip ffmpeg`
   - **Windows:** `winget install PHP.PHP.8.4` y `winget install Gyan.FFmpeg`
 
-- **macOS:** Abre `Melenudos-1.0.1-macos-universal.dmg`, arrastra **Melenudos.app** a *Aplicaciones* y ábrela *(en el primer inicio: clic derecho → Abrir o `xattr -dr com.apple.quarantine /Applications/Melenudos.app`)*.
-- **Windows:** Extrae `Melenudos-1.0.1-windows-amd64.zip` (o `arm64`) y haz doble clic en **`install.bat`** (sin permisos de administrador) o ejecuta **`Melenudos.exe`** en modo portátil.
-- **Linux:** Instala `sudo apt install ./melenudos_1.0.1_amd64.deb` o descomprime `.tar.gz` y ejecuta `./install.sh`. Modo servidor sin entorno gráfico: `melenudos --headless --host 0.0.0.0 --port 8080 --library /media/musica`.
+- **macOS:** Abre `Melenudos-1.0.2-macos-universal.dmg`, arrastra **Melenudos.app** a *Aplicaciones* y ábrela *(en el primer inicio: clic derecho → Abrir o `xattr -dr com.apple.quarantine /Applications/Melenudos.app`)*.
+- **Windows:** Extrae `Melenudos-1.0.2-windows-amd64.zip` (o `arm64`) y haz doble clic en **`install.bat`** (sin permisos de administrador) o ejecuta **`Melenudos.exe`** en modo portátil.
+- **Linux:** Instala `sudo apt install ./melenudos_1.0.2_amd64.deb` o descomprime `.tar.gz` y ejecuta `./install.sh`. Modo servidor sin entorno gráfico: `melenudos --headless --host 0.0.0.0 --port 8080 --library /media/musica`.
 
 ### Opción 2 · Servidor Manual Unix / Linux / macOS
 ```bash

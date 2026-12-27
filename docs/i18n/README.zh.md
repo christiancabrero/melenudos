@@ -21,7 +21,7 @@
 
 ## 项目简介
 
-**Melenudos** **100% 从零独立构建**，不依赖 Navidrome、Plex、Jellyfin、Node.js 或 Electron。它将 **Spotify 风格的现代视觉浏览体验** 与 **Cog 风格的发烧友技术参数表格**（编码格式、比特率、采样率、位深、无损标识）合二为一，支持 HTTP `206 Partial Content` 断点拖拽、FFmpeg 按需转码、歌单、收藏、1–5 星评分以及基于 SSE 的 **Playflow 实时同步听歌房与聊天室**。
+**Melenudos** **100% 从零独立构建**，不依赖 Navidrome、Plex、Jellyfin、Node.js 或 Electron。它将 **Spotify 风格的现代视觉浏览体验** 与 **Cog 风格的发烧友技术参数表格**（编码格式、比特率、采样率、位深、无损标识）合二为一，支持 HTTP `206 Partial Content` 断点拖拽、原生 **Media Session API** 系统媒体控制（Android/iOS 锁屏与通知栏控制、硬件媒体键、蓝牙耳机、封面与实时进度同步）、FFmpeg 按需转码、歌单、收藏、1–5 星评分以及基于 SSE 的 **Playflow 实时同步听歌房与聊天室**。
 
 ---
 
@@ -72,7 +72,7 @@
   - macOS：`brew install php ffmpeg`
   - Debian / Ubuntu / 树莓派：`sudo apt install -y php-cli php-sqlite3 php-gd php-mbstring php-intl php-curl php-zip ffmpeg`
   - Windows：`winget install PHP.PHP.8.4` 与 `winget install Gyan.FFmpeg`
-- **macOS：** 打开 `Melenudos-1.0.1-macos-universal.dmg`，将 **Melenudos.app** 拖入 *应用程序* 启动。
-- **Windows：** 解压 `Melenudos-1.0.1-windows-amd64.zip`，双击 **`install.bat`**（无需管理员权限）或直接运行便携版 **`Melenudos.exe`**。
-- **Linux：** 执行 `sudo apt install ./melenudos_1.0.1_amd64.deb` 后运行 `melenudos`（无界面服务器模式：`melenudos --headless --host 0.0.0.0 --port 8080`）。
+- **macOS：** 打开 `Melenudos-1.0.2-macos-universal.dmg`，将 **Melenudos.app** 拖入 *应用程序* 启动。
+- **Windows：** 解压 `Melenudos-1.0.2-windows-amd64.zip`，双击 **`install.bat`**（无需管理员权限）或直接运行便携版 **`Melenudos.exe`**。
+- **Linux：** 执行 `sudo apt install ./melenudos_1.0.2_amd64.deb` 后运行 `melenudos`（无界面服务器模式：`melenudos --headless --host 0.0.0.0 --port 8080`）。
 - 完整文档：[`docs/DESKTOP-APP.md`](../DESKTOP-APP.md) · [`docs/setup/INSTALL-MANUAL.md`](../setup/INSTALL-MANUAL.md)
